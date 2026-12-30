@@ -55,6 +55,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,8 @@ import dev.oalabs.isik.Effect
 import dev.oalabs.isik.LightState
 import dev.oalabs.isik.LightViewModel
 import dev.oalabs.isik.SearchStatus
+import dev.oalabs.isik.govee.GoveeLan
+import dev.oalabs.isik.govee.LanLog
 import kotlin.math.roundToInt
 
 private val CardShape = RoundedCornerShape(20.dp)
@@ -85,8 +90,9 @@ fun App() {
             .systemBarsPadding(),
     ) {
         when (screen) {
-            "detail" -> DetailScreen(s, vm, onBack = { screen = "home" })
-            else -> HomeScreen(s, vm, onOpen = { screen = "detail" })
+            "detail" -> DetailScreen(s, vm, onBack = { screen = "home" }, onTest = { screen = "test" })
+            "test" -> TestScreen(s, vm, onBack = { screen = "home" })
+            else -> HomeScreen(s, vm, onOpen = { screen = "detail" }, onTest = { screen = "test" })
         }
     }
 }
@@ -94,7 +100,7 @@ fun App() {
 /* ---------------- Ana ekran ---------------- */
 
 @Composable
-private fun HomeScreen(s: LightState, vm: LightViewModel, onOpen: () -> Unit) {
+private fun HomeScreen(s: LightState, vm: LightViewModel, onOpen: () -> Unit, onTest: () -> Unit) {
     var askIp by remember { mutableStateOf(false) }
 
     Column(
@@ -114,6 +120,8 @@ private fun HomeScreen(s: LightState, vm: LightViewModel, onOpen: () -> Unit) {
                 letterSpacing = (-0.6).sp,
             )
         }
+
+        if (s.warning != null) WarningCard(s.warning, onTest)
 
         when (s.status) {
             SearchStatus.Ready -> NeonCard(s, vm, onOpen)
@@ -158,6 +166,7 @@ private fun HomeScreen(s: LightState, vm: LightViewModel, onOpen: () -> Unit) {
                 SecondaryButton("IP değiştir", Modifier.weight(1f)) { askIp = true }
             }
         }
+        SecondaryButton("Bağlantı testi", Modifier.fillMaxWidth(), onTest)
     }
 
     if (askIp) {
@@ -287,7 +296,7 @@ private val Presets = listOf(
 )
 
 @Composable
-private fun DetailScreen(s: LightState, vm: LightViewModel, onBack: () -> Unit) {
+private fun DetailScreen(s: LightState, vm: LightViewModel, onBack: () -> Unit, onTest: () -> Unit) {
     val c = Color(s.color)
     Column(
         Modifier
@@ -309,6 +318,8 @@ private fun DetailScreen(s: LightState, vm: LightViewModel, onBack: () -> Unit) 
             }
             OaSwitch(s.on, "Neon İp'i aç veya kapat") { vm.setOn(it) }
         }
+
+        if (s.warning != null) WarningCard(s.warning, onTest)
 
         // Önizleme
         Box(
@@ -450,6 +461,93 @@ private fun HueBar(hue: Float, onHue: (Float) -> Unit) {
                 .background(Color.hsv(hue.coerceIn(0f, 359f), 1f, 1f))
                 .border(3.dp, Oa.Text, Pill),
         )
+    }
+}
+
+/* ---------------- Bağlantı testi ---------------- */
+
+@Composable
+private fun TestScreen(s: LightState, vm: LightViewModel, onBack: () -> Unit) {
+    val lines by LanLog.lines.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onBack)
+            Spacer(Modifier.width(12.dp))
+            Text("Bağlantı testi", color = Oa.Text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        }
+
+        Card {
+            Text("Işık: ${s.device?.sku ?: "yok"} · ${s.device?.ip ?: "-"}", color = Oa.Text, fontSize = 14.sp)
+            Text(GoveeLan.networkInfo(), color = Oa.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Butonlara sırayla bas, ışıkta bir şey değişti mi bak. Sonra kaydı kopyalayıp bana gönder.",
+                color = Oa.Text2,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton("Durumu sor", Modifier.weight(1f)) { vm.testStatus() }
+            SecondaryButton("Yeniden tara", Modifier.weight(1f)) { vm.scan() }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton("Kapat", Modifier.weight(1f)) { vm.testTurn(false) }
+            SecondaryButton("Aç", Modifier.weight(1f)) { vm.testTurn(true) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton("Kırmızı (A)", Modifier.weight(1f)) { vm.testColor(255, 0, 0, withKelvin = true) }
+            SecondaryButton("Mavi (B)", Modifier.weight(1f)) { vm.testColor(0, 0, 255, withKelvin = false) }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Kayıt", color = Oa.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = { LanLog.clear() }) { Text("Temizle", color = Oa.Muted) }
+            TextButton(onClick = {
+                clipboard.setText(AnnotatedString(LanLog.all()))
+                copied = true
+            }) { Text(if (copied) "Kopyalandı" else "Kopyala", color = Oa.Amber) }
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Oa.Bg2)
+                .border(1.dp, Oa.Border, RoundedCornerShape(14.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (lines.isEmpty()) Text("Henüz kayıt yok.", color = Oa.Faint, fontSize = 12.sp)
+            lines.forEach {
+                Text(it, color = Oa.Text2, fontSize = 12.sp, fontFamily = FontFamily.Monospace, lineHeight = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarningCard(text: String, onTest: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(Oa.Surface)
+            .border(1.dp, Oa.Danger, CardShape)
+            .clickable(onClick = onTest)
+            .padding(16.dp),
+    ) {
+        Text(text, color = Oa.Danger, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text("Bağlantı testini aç", color = Oa.Text2, fontSize = 13.sp)
     }
 }
 

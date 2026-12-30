@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -36,6 +37,8 @@ data class LightState(
     /** ARGB renk */
     val color: Int = 0xFFC45AF0.toInt(),
     val effect: Effect = Effect.None,
+    /** Işık komutlara cevap vermiyorsa gösterilen uyarı. */
+    val warning: String? = null,
 )
 
 class LightViewModel(app: Application) : AndroidViewModel(app) {
@@ -48,8 +51,10 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
     private val colorQueue = Channel<Int>(Channel.CONFLATED)
     private val brightQueue = Channel<Int>(Channel.CONFLATED)
     private var effectJob: Job? = null
+    private var verifyJob: Job? = null
 
     init {
+        GoveeLan.init(app)
         viewModelScope.launch {
             for (c in colorQueue) {
                 val ip = _state.value.device?.ip ?: continue
@@ -83,7 +88,7 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
             if (_state.value.device == null) {
                 _state.update { it.copy(status = SearchStatus.Searching) }
             }
-            val list = GoveeLan.scan(getApplication())
+            val list = GoveeLan.scan()
             val savedId = prefs.getString("id", null)
             val pick = list.firstOrNull { it.id == savedId } ?: list.firstOrNull()
             if (pick != null) {
@@ -108,9 +113,16 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         val ip = _state.value.device?.ip ?: return
         viewModelScope.launch {
-            val s = GoveeLan.status(ip) ?: return@launch
+            val s = GoveeLan.status(ip)
+            if (s == null) {
+                _state.update {
+                    it.copy(warning = "Işık durum sorusuna cevap vermedi. Bağlantı testine bak.")
+                }
+                return@launch
+            }
             _state.update {
                 it.copy(
+                    warning = null,
                     on = s.on,
                     brightness = s.brightness.coerceIn(1, 100),
                     color = Color.rgb(s.r, s.g, s.b),
@@ -124,6 +136,7 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(on = on) }
         val ip = _state.value.device?.ip ?: return
         viewModelScope.launch { GoveeLan.turn(ip, on) }
+        verifyLater()
     }
 
     fun setBrightness(value: Int) {
@@ -137,6 +150,35 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
         ensureOn()
         _state.update { it.copy(color = argb) }
         colorQueue.trySend(argb)
+        verifyLater()
+    }
+
+    /** Komuttan kısa süre sonra ışığa durumunu sorar; cevap yoksa uyarı gösterilir. */
+    private fun verifyLater() {
+        if (effectJob != null) return
+        verifyJob?.cancel()
+        verifyJob = viewModelScope.launch {
+            delay(1200)
+            refresh()
+        }
+    }
+
+    /* ---- Bağlantı testi ---- */
+
+    fun testStatus() = refresh()
+
+    fun testTurn(on: Boolean) {
+        val ip = _state.value.device?.ip ?: return
+        viewModelScope.launch {
+            GoveeLan.sendLogged(ip, "turn", JSONObject().put("value", if (on) 1 else 0))
+        }
+    }
+
+    fun testColor(r: Int, g: Int, b: Int, withKelvin: Boolean) {
+        val ip = _state.value.device?.ip ?: return
+        val data = JSONObject().put("color", JSONObject().put("r", r).put("g", g).put("b", b))
+        if (withKelvin) data.put("colorTemInKelvin", 0)
+        viewModelScope.launch { GoveeLan.sendLogged(ip, "colorwc", data) }
     }
 
     fun setHue(hue: Float) = setColor(Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))
