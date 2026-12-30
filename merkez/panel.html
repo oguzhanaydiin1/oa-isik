@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D0F16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>OA Işık</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0D0F16;--bg2:#11131C;--sf:#151824;--sf2:#1C2030;--line:#1E2232;--bd:#262B3D;--bd2:#2A2F43;
+--tx:#EEEAE2;--tx2:#B7BACA;--mu:#9EA2B3;--fa:#7E8296;--am:#F2A541;--amhi:#F7BF6E;--ink:#14110A;--gr:#5BC48C;--dg:#F08A7E;
+--soon:#7CC88A;--soonbd:#3E5A46}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "DM Sans","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:14px}
+h1{font:800 34px/1.08 "Bricolage Grotesque","Segoe UI",sans-serif;letter-spacing:-.02em;margin:2px 0 0}
+h2{font:800 19px/1.2 "Bricolage Grotesque","Segoe UI",sans-serif;margin:10px 0 0}
+.kicker{font-size:13px;font-weight:600;color:var(--mu)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card.soon{background:var(--bg2)}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.sw{width:46px;height:46px;border-radius:14px;flex:none;background:var(--bd2);transition:background .2s,box-shadow .2s}
+.name{font-weight:600;font-size:16px}
+.chip{font-size:12px;font-weight:600;color:var(--tx2);background:var(--sf2);border:1px solid var(--bd);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.sub{font-size:13px;color:var(--mu)}
+.faint{font-size:12px;color:var(--fa)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:9px;background:var(--fa);margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--gr)}
+.soontag{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--soon);border:1px solid var(--soonbd);border-radius:6px;padding:3px 7px}
+button{font:inherit;cursor:pointer;color:var(--tx)}
+.btn{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--bd2);background:transparent;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--fa)}
+.btn.pri{background:var(--am);border-color:var(--am);color:var(--ink)}
+.btn.pri:hover{background:var(--amhi)}
+.btn.sm{height:36px;padding:0 14px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.toggle{width:54px;height:32px;border-radius:999px;border:0;padding:3px;background:var(--bd2);display:flex;flex:none}
+.toggle span{width:26px;height:26px;border-radius:99px;background:var(--mu);transition:transform .15s}
+.toggle.on{background:var(--am)}
+.toggle.on span{background:var(--ink);transform:translateX(22px)}
+.lbl{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.lbl span{color:var(--mu);font-weight:400}
+input[type=range]{width:100%;accent-color:var(--am);height:28px;margin:0}
+.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.swatches button{height:36px;border-radius:12px;border:1px solid var(--bd);padding:0}
+.pick{display:flex;gap:10px;align-items:center}
+input[type=color]{width:44px;height:36px;border:1px solid var(--bd2);border-radius:12px;background:var(--sf2);padding:2px}
+.fx{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:var(--sf2);font-size:14px;font-weight:600}
+.fx.sel{background:var(--am);border-color:var(--am);color:var(--ink)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modes button{height:52px;border-radius:16px;border:1px solid var(--bd);background:var(--sf);font-weight:600;font-size:15px}
+.modes button:hover{border-color:var(--fa)}
+details{background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:4px 16px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+details>div{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+input[type=text],select{height:44px;border-radius:14px;border:1px solid var(--bd2);background:var(--bg);color:var(--tx);font:inherit;padding:0 12px}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--am)}
+pre{margin:0;background:var(--bg2);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:12px;line-height:1.5;color:var(--tx2);white-space:pre-wrap;max-height:320px;overflow:auto}
+code{font-size:13px;color:var(--tx2);word-break:break-all}
+.busy{font-size:13px;color:var(--am)}
+:focus-visible{outline:2px solid var(--am);outline-offset:3px}
+@media (max-width:480px){.swatches{grid-template-columns:repeat(4,minmax(0,1fr))}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker" id="kicker">Bağlanıyor…</div>
+    <h1>Odam</h1>
+    <div class="busy" id="busy"></div>
+  </header>
+
+  <section class="card" aria-label="Tüm ışıklar">
+    <div class="row">
+      <div class="grow"><div class="name" style="font:800 19px 'Bricolage Grotesque',sans-serif">Tüm ışıklar</div>
+        <div class="sub">Bağlı ışıkların hepsine birden</div></div>
+      <div class="btns"><button class="btn sm" data-all="off">Kapat</button><button class="btn sm pri" data-all="on">Aç</button></div>
+    </div>
+    <div class="swatches" id="allsw"></div>
+  </section>
+
+  <div id="lights"></div>
+
+  <h2>Modlar</h2>
+  <div class="modes" id="modes"></div>
+
+  <details>
+    <summary>NFC etiketleri için adresler</summary>
+    <div>
+      <div class="sub">Etikete "NFC Tools" ile bir web adresi (URL) yaz. Telefonu dokundurunca mod çalışır. Telefon evin Wi-Fi'ında olmalı.</div>
+      <div id="nfc"></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Ayarlar ve bağlantı testi</summary>
+    <div>
+      <div class="btns">
+        <button class="btn sm" id="scanlan">Wi-Fi'da ara</button>
+        <button class="btn sm" id="scanble">Bluetooth'ta ara</button>
+      </div>
+      <label class="lbl" for="ip">Neon İp IP adresi (elle)</label>
+      <div class="pick"><input type="text" id="ip" class="grow" inputmode="decimal" placeholder="192.168.137.x"><button class="btn sm" id="saveip">Kaydet</button></div>
+      <label class="lbl" for="cmode">Govee Şerit renk komutu</label>
+      <select id="cmode">
+        <option value="0d">B: 33 05 0D (çoğu H6xxx)</option>
+        <option value="02">A: 33 05 02 (eski şeritler)</option>
+        <option value="15">C: 33 05 15 (RGBIC şeritler)</option>
+      </select>
+      <label class="lbl" for="bmax">Govee Şerit parlaklık ölçeği</label>
+      <select id="bmax"><option value="255">0–255</option><option value="100">0–100</option></select>
+      <div class="faint">Şerit renge tepki vermezse renk komutunu değiştirip bir renge bas. Hangisi çalışırsa o kalsın.</div>
+      <div class="lbl">Panel adresleri</div>
+      <div id="addrs"></div>
+      <div class="row"><div class="lbl grow">Kayıt</div><button class="btn sm" id="copylog">Kopyala</button></div>
+      <pre id="log"></pre>
+    </div>
+  </details>
+</main>
+
+<script>
+const SW = ["#FF4D4D","#FFB020","#FFE2B8","#3DDC84","#2DD4BF","#4D8BFF","#8B5CF6","#EC4899"];
+let S = null, lastTouch = 0, inited = false;
+const $ = (q, el=document) => el.querySelector(q);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function post(url, body){
+  lastTouch = Date.now();
+  try { await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})}); }
+  catch(e){}
+  setTimeout(load, 250);
+}
+const send = (ids, o) => post("/api/light", Object.assign({ids}, o));
+
+// kaydırıcılar için seyrekleştirme
+const timers = {};
+function throttled(key, fn){ if(timers[key]) return; fn(); timers[key] = setTimeout(()=>{timers[key]=null}, 90); }
+
+function swatchesHtml(id){
+  return SW.map(c => `<button aria-label="Renk ${c}" style="background:${c}" data-color="${c}" data-id="${id}"></button>`).join("");
+}
+
+function lightCard(l){
+  if(!l.controllable){
+    return `<section class="card soon"><div class="row"><div class="sw"></div>
+      <div class="grow"><div class="row" style="gap:8px"><span class="name" style="color:var(--tx2)">${esc(l.name)}</span><span class="chip">${esc(l.conn)}</span></div>
+      <div class="faint">${esc(l.detail)}</div></div><span class="soontag">${esc(l.tag||"YAKINDA")}</span></div></section>`;
+  }
+  const glow = l.on ? `background:${l.color};box-shadow:0 0 22px ${l.color}88` : "";
+  const fx = Object.entries(S.effects).map(([k,v]) => `<button class="fx ${l.effect===k?"sel":""}" data-fx="${k}" data-id="${l.id}">${esc(v)}</button>`).join("");
+  return `<section class="card" data-card="${l.id}">
+    <div class="row"><div class="sw" style="${glow}"></div>
+      <div class="grow"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="name">${esc(l.name)}</span><span class="chip">${esc(l.conn)}</span></div>
+        <div class="sub"><span class="dot ${l.online?"on":""}"></span>${l.online?"Bağlı":"Bağlantı yok"} · ${l.on?"Açık":"Kapalı"}</div>
+        <div class="faint">${esc(l.detail)}</div></div>
+      <button class="toggle ${l.on?"on":""}" aria-label="${esc(l.name)} aç veya kapat" aria-pressed="${l.on}" data-toggle="${l.id}"><span></span></button></div>
+    <div><div class="lbl">Parlaklık <span data-bv="${l.id}">%${l.brightness}</span></div>
+      <input type="range" min="1" max="100" value="${l.brightness}" data-bright="${l.id}" aria-label="${esc(l.name)} parlaklık"></div>
+    <div class="swatches">${swatchesHtml(l.id)}</div>
+    <div class="pick"><input type="color" value="${l.color}" data-pick="${l.id}" aria-label="${esc(l.name)} renk seç"><span class="sub">Özel renk</span></div>
+    <div class="btns">${fx}</div>
+  </section>`;
+}
+
+function render(){
+  const ctl = S.lights.filter(l => l.controllable);
+  const online = ctl.filter(l => l.online).length;
+  $("#kicker").textContent = `${S.lights.length} ışık · ${online} bağlı`;
+  $("#busy").textContent = S.busy ? S.busy + "…" : "";
+  // kullanıcı kaydırıcıyı oynatırken kartları yeniden çizme
+  if(Date.now() - lastTouch > 1500 || !inited){
+    $("#lights").innerHTML = S.lights.map(lightCard).join('<div style="height:14px"></div>');
+  }
+  if(!inited){
+    $("#allsw").innerHTML = swatchesHtml("all");
+    $("#modes").innerHTML = Object.entries(S.modes).map(([k,v]) => `<button data-mode="${k}">${esc(v)}</button>`).join("");
+    $("#cmode").value = S.ble.color_mode;
+    $("#bmax").value = String(S.ble.bright_max);
+    inited = true;
+  }
+  const base = S.addresses[0] || location.origin;
+  $("#nfc").innerHTML = Object.entries(S.modes).map(([k,v]) => `<div><div class="sub">${esc(v)}</div><code>${esc(base)}/mod/${k}</code></div>`).join("");
+  $("#addrs").innerHTML = S.addresses.map(a => `<code>${esc(a)}</code>`).join("<br>") || '<span class="faint">yok</span>';
+  const pre = $("#log");
+  const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+  pre.textContent = S.log.join("\n");
+  if(atBottom) pre.scrollTop = pre.scrollHeight;
+}
+
+async function load(){
+  try { S = await (await fetch("/api/state")).json(); render(); }
+  catch(e){ $("#kicker").textContent = "Merkeze ulaşılamıyor. Bilgisayardaki OA Işık Merkez açık mı?"; }
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.all) return send("all", {on: t.dataset.all === "on"});
+  if(t.dataset.color) return send(t.dataset.id === "all" ? "all" : [t.dataset.id], {color: t.dataset.color});
+  if(t.dataset.toggle){ const l = S.lights.find(x => x.id === t.dataset.toggle); return send([l.id], {on: !l.on}); }
+  if(t.dataset.fx) return send([t.dataset.id], {effect: t.dataset.fx});
+  if(t.dataset.mode){ lastTouch = 0; return fetch("/mod/" + t.dataset.mode).finally(() => setTimeout(load, 300)); }
+  if(t.id === "scanlan") return post("/api/scan/lan");
+  if(t.id === "scanble") return post("/api/scan/ble");
+  if(t.id === "saveip"){ const ip = $("#ip").value.trim(); if(ip) post("/api/settings", {neon_ip: ip}); return; }
+  if(t.id === "copylog"){ navigator.clipboard && navigator.clipboard.writeText(S.log.join("\n")).then(()=>{t.textContent="Kopyalandı"}); }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if(t.dataset.bright){
+    lastTouch = Date.now();
+    const v = +t.value; const span = document.querySelector(`[data-bv="${t.dataset.bright}"]`); if(span) span.textContent = "%" + v;
+    throttled("b" + t.dataset.bright, () => fetch("/api/light", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ids:[t.dataset.bright], brightness:v})}));
+  }
+  if(t.dataset.pick){
+    lastTouch = Date.now();
+    throttled("c" + t.dataset.pick, () => fetch("/api/light", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ids:[t.dataset.pick], color:t.value})}));
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if(t.dataset.bright) send([t.dataset.bright], {brightness: +t.value});
+  if(t.dataset.pick) send([t.dataset.pick], {color: t.value});
+  if(t.id === "cmode" || t.id === "bmax") post("/api/settings", {ble_color_mode: $("#cmode").value, ble_bright_max: +$("#bmax").value});
+});
+
+load();
+setInterval(load, 2000);
+</script>
+</body>
+</html>

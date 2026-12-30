@@ -1,0 +1,48 @@
+name: Merkez (Windows) derle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "merkez/**"
+      - ".github/workflows/merkez.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıklar
+        run: pip install -r merkez/requirements.txt pyinstaller
+
+      - name: Derle
+        working-directory: merkez
+        run: >
+          pyinstaller --noconfirm --onefile --noconsole
+          --name OA-Isik-Merkez
+          --add-data "panel.html;."
+          --hidden-import pystray._win32
+          --collect-all bleak
+          --collect-submodules winrt
+          main.py
+
+      - name: "\"Merkez son sürüm\" sayfasını güncelle"
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete merkez-son-surum -y --cleanup-tag || true
+          gh release create merkez-son-surum merkez/dist/OA-Isik-Merkez.exe \
+            --title "OA Işık Merkez (derleme #${{ github.run_number }})" \
+            --notes "Bilgisayarda çalışan ışık merkezi. OA-Isik-Merkez.exe dosyasını indirip çalıştır; panel http://localhost:8642 adresinde açılır." \
+            --target "${{ github.sha }}" \
+            --latest

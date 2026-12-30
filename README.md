@@ -1,6 +1,29 @@
 # OA Işık
 
-Odadaki ışıkları tek uygulamadan yöneten kişisel Android uygulaması.
+Odadaki ışıkları tek yerden yönetmek için kişisel proje.
+
+## OA Işık Merkez (Windows) — asıl yol
+
+Bilgisayarda çalışan küçük bir program (`merkez/`). Işıklarla o konuşur, telefon ve bilgisayar
+aynı web panelini kullanır.
+
+- **Neon İp:** Wi-Fi (Govee LAN API). Tarama bilgisayarın her ağ kartından yapılır, Mobil etkin nokta dahil.
+- **Govee Şerit:** Bluetooth (deneysel). Govee Home telefonda açıkken bağlanamayabilir.
+- **Tuya Şerit:** sonraki sürümde.
+- Efektler (Nefes, Gökkuşağı) ve modlar bilgisayarda çalışır, telefonun açık kalması gerekmez.
+- NFC etiketleri için hazır adresler: `http://<bilgisayar>:8642/mod/uyku` gibi.
+
+### Kurulum
+1. Releases → **OA Işık Merkez** sayfasından `OA-Isik-Merkez.exe`'yi indir ve çalıştır.
+   Windows "bilinmeyen yayımcı" uyarısı verirse **Ek bilgi → Yine de çalıştır**.
+2. Windows Güvenlik Duvarı sorarsa **Özel ve Ortak** ağların ikisine de izin ver.
+3. Panel tarayıcıda açılır (`http://localhost:8642`). Telefonda panelde yazan adresi aç,
+   tarayıcı menüsünden **Ana ekrana ekle**.
+4. Saatin yanındaki simgeye sağ tıkla → **Windows açılınca başlat**.
+
+Ayarlar ve kayıt: `%APPDATA%\OA Isik\`.
+
+## Android uygulaması (`app/`) — ilk deneme
 
 ## Şu anki sürüm (0.1)
 

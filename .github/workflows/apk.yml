@@ -3,6 +3,10 @@ name: APK derle
 on:
   push:
     branches: [main]
+    paths:
+      - "app/**"
+      - "*.gradle.kts"
+      - ".github/workflows/apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -37,4 +41,5 @@ jobs:
           gh release create son-surum oa-isik.apk \
             --title "Son sürüm (derleme #${{ github.run_number }})" \
             --notes "Otomatik derleme. Telefondan bu sayfadaki oa-isik.apk dosyasını indirip kur." \
-            --target "${{ github.sha }}"
+            --target "${{ github.sha }}" \
+            --latest=false

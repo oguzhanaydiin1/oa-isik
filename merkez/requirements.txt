@@ -1,0 +1,4 @@
+aiohttp>=3.9
+bleak>=0.22
+pystray>=0.19
+Pillow>=10
