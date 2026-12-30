@@ -88,7 +88,7 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
             if (_state.value.device == null) {
                 _state.update { it.copy(status = SearchStatus.Searching) }
             }
-            val list = GoveeLan.scan()
+            val list = GoveeLan.scan().ifEmpty { GoveeLan.sweep() }
             val savedId = prefs.getString("id", null)
             val pick = list.firstOrNull { it.id == savedId } ?: list.firstOrNull()
             if (pick != null) {
@@ -97,6 +97,10 @@ class LightViewModel(app: Application) : AndroidViewModel(app) {
                 refresh()
             } else if (_state.value.device == null) {
                 _state.update { it.copy(status = SearchStatus.NotFound) }
+            } else {
+                _state.update {
+                    it.copy(warning = "Işık bu ağda bulunamadı. Telefon, ışığın bağlı olduğu Wi-Fi'da mı?")
+                }
             }
         }
     }

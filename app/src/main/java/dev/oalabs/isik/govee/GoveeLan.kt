@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
@@ -94,10 +95,77 @@ object GoveeLan {
         return s
     }
 
-    fun networkInfo(): String {
-        val wifi = wifiNetwork()
-        return if (wifi != null) "Wi-Fi ağı bulundu" else "Wi-Fi ağı bulunamadı!"
+    /** Telefonun Wi-Fi'daki IPv4 adresi ve ağ öneki, ör. 192.168.1.23 / 24. */
+    fun phoneAddress(): Pair<String, Int>? {
+        if (!::app.isInitialized) return null
+        val net = wifiNetwork() ?: return null
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
+        val la = cm.getLinkProperties(net)?.linkAddresses?.firstOrNull { it.address is Inet4Address }
+            ?: return null
+        return (la.address.hostAddress ?: return null) to la.prefixLength
     }
+
+    fun networkInfo(): String {
+        if (wifiNetwork() == null) return "Wi-Fi ağı bulunamadı!"
+        val a = phoneAddress() ?: return "Wi-Fi ağı bulundu"
+        return "telefon ${a.first}/${a.second}"
+    }
+
+    /**
+     * Duyuru (multicast) taraması engellenmiş ağlar için: telefonun ağındaki her adrese
+     * tek tek "devStatus" gönderir; cevap veren Govee ışığıdır.
+     */
+    suspend fun sweep(timeoutMs: Long = 3000): List<GoveeDevice> =
+        listenLock.withLock {
+            withContext(Dispatchers.IO) {
+                val me = phoneAddress()
+                if (me == null) {
+                    LanLog.add("Adres taraması yapılamadı: telefonun Wi-Fi adresi yok")
+                    return@withContext emptyList()
+                }
+                val parts = me.first.split(".")
+                val base = parts.take(3).joinToString(".")
+                LanLog.add("Adres taraması: $base.1 – $base.254")
+                val found = LinkedHashMap<String, GoveeDevice>()
+                try {
+                    socket(LISTEN_PORT).use { recv ->
+                        recv.soTimeout = 300
+                        val msg = cmd("devStatus", JSONObject())
+                        socket().use { send ->
+                            for (i in 1..254) {
+                                val ip = "$base.$i"
+                                if (ip == me.first) continue
+                                try {
+                                    send.send(DatagramPacket(msg, msg.size, InetAddress.getByName(ip), CMD_PORT))
+                                } catch (e: Exception) {
+                                    // tek adres hatası önemsiz
+                                }
+                            }
+                        }
+                        val end = System.currentTimeMillis() + timeoutMs
+                        val buf = ByteArray(4096)
+                        while (System.currentTimeMillis() < end) {
+                            val p = DatagramPacket(buf, buf.size)
+                            try {
+                                recv.receive(p)
+                            } catch (e: SocketTimeoutException) {
+                                continue
+                            }
+                            val msgIn = parse(p) ?: continue
+                            if (msgIn.optString("cmd") != "devStatus") continue
+                            val ip = p.address.hostAddress ?: continue
+                            if (found.put(ip, GoveeDevice(ip, "", "Govee")) == null) {
+                                LanLog.add("Adres taramasında cevap veren ışık: $ip")
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    LanLog.add("Adres taraması hatası: ${e.javaClass.simpleName}: ${e.message}")
+                }
+                if (found.isEmpty()) LanLog.add("Adres taraması bitti: bu ağda cevap veren Govee ışığı yok")
+                found.values.toList()
+            }
+        }
 
     suspend fun scan(timeoutMs: Long = 3000): List<GoveeDevice> =
         listenLock.withLock {
