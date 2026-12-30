@@ -250,7 +250,7 @@ class Hub:
                         await l.poll()
                     except Exception as e:
                         log.warning("%s durum hatası: %s", l.name, e)
-            await asyncio.sleep(8)
+            await asyncio.sleep(4)
 
     # ---------- tarama ----------
     async def scan_lan(self):

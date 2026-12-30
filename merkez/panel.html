@@ -132,9 +132,20 @@ async function post(url, body){
   lastTouch = Date.now();
   try { await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})}); }
   catch(e){}
-  setTimeout(load, 250);
+  setTimeout(load, 400);
 }
-const send = (ids, o) => post("/api/light", Object.assign({ids}, o));
+function local(ids, o){
+  // Sunucuyu beklemeden ekranı hemen güncelle
+  const list = ids === "all" ? S.lights.filter(l => l.controllable) : S.lights.filter(l => ids.includes(l.id));
+  for(const l of list){
+    if(o.on !== undefined){ l.on = o.on; if(!o.on) l.effect = "none"; }
+    if(o.color){ l.color = o.color; l.on = true; if(l.effect === "rainbow") l.effect = "none"; }
+    if(o.effect){ l.effect = o.effect; if(o.effect !== "none") l.on = true; }
+    if(o.brightness) l.brightness = o.brightness;
+  }
+  render(true);
+}
+const send = (ids, o) => { local(ids, o); post("/api/light", Object.assign({ids}, o)); };
 
 // kaydırıcılar için seyrekleştirme
 const timers = {};
@@ -166,13 +177,13 @@ function lightCard(l){
   </section>`;
 }
 
-function render(){
+function render(force){
   const ctl = S.lights.filter(l => l.controllable);
   const online = ctl.filter(l => l.online).length;
   $("#kicker").textContent = `${S.lights.length} ışık · ${online} bağlı`;
   $("#busy").textContent = S.busy ? S.busy + "…" : "";
   // kullanıcı kaydırıcıyı oynatırken kartları yeniden çizme
-  if(Date.now() - lastTouch > 1500 || !inited){
+  if(force || Date.now() - lastTouch > 1200 || !inited){
     $("#lights").innerHTML = S.lights.map(lightCard).join('<div style="height:14px"></div>');
   }
   if(!inited){
@@ -228,7 +239,8 @@ document.addEventListener("change", e => {
 });
 
 load();
-setInterval(load, 2000);
+setInterval(() => { if(!document.hidden) load(); }, 1500);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
 </script>
 </body>
 </html>
